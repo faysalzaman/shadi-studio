@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -251,9 +251,15 @@ void main() {
   testWidgets('A picked photo can be added and removed in the editor', (
     tester,
   ) async {
+    var found = true;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       deviceChannel,
-      (call) async => call.method == 'pickPhoto' ? 'photo-9.jpg' : null,
+      (call) async => switch (call.method) {
+        'pickPhoto' => 'photo-9.jpg',
+        'removeBackground' when found => 'cutout-9.png',
+        'removeBackground' => throw PlatformException(code: 'noPerson'),
+        _ => null,
+      },
     );
     addTearDown(
       () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -269,6 +275,21 @@ void main() {
     await tester.pumpAndSettle();
     InvitationCard preview() =>
         tester.widgetList<InvitationCard>(find.byType(InvitationCard)).first;
+    expect(preview().card.photo, 'photo-9.jpg');
+    await tester.tap(find.byKey(const Key('removeBackground')));
+    await tester.pumpAndSettle();
+    expect(preview().card.photo, 'cutout-9.png');
+    expect(find.byKey(const Key('removeBackground')), findsNothing);
+    await tester.tap(find.byKey(const Key('restoreBackground')));
+    await tester.pumpAndSettle();
+    expect(preview().card.photo, 'photo-9.jpg');
+    found = false;
+    await tester.tap(find.byKey(const Key('removeBackground')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(lookupStrings(const Locale('en')).noPerson),
+      findsOneWidget,
+    );
     expect(preview().card.photo, 'photo-9.jpg');
     await tester.tap(find.byKey(const Key('removePhoto')));
     await tester.pumpAndSettle();

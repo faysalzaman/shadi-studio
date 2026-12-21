@@ -67,5 +67,6 @@ flutter {
 dependencies {
     implementation("androidx.core:core:1.17.0")
     // On-device background removal with the bundled selfie segmentation model.
-    implementation("com.google.mediapipe:tasks-vision:1.5.0")
+    // 1.2.3 is the newest release that supports Android 7 (API 24); 1.3.0 needs API 28.
+    implementation("com.google.mediapipe:tasks-vision:1.2.3")
 }

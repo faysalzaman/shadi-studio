@@ -28,11 +28,13 @@
 - [ ] Share with a test contact through the Android chooser. Scan an exported QR with a second device and confirm the venue.
 - [ ] Check creation and draft editing in airplane mode. Maps and sending through another app may require a connection.
 
-## M4 · Shorebird and internal testing — registered, signing and release pending
+## M4 · Shorebird and internal testing — signed, first release pending
 
 - Puro environment `shaadi` on Flutter 3.50.3. Analyzer clean, 10 tests passed, and a debug APK built.
 - Registered with Shorebird as "Shaadi Wedding Card Maker" (app ID `c1f74c11-0b6c-4b23-80fd-9c3b78cc1bd4`). `shorebird.yaml` is listed under Flutter assets and `shorebird doctor` reports no issues.
-- Still to do: create the upload key and `android/key.properties`, then run the first `shorebird release android`.
+- The upload key is `android/upload-keystore.jks`, with alias `upload` and SHA-256 fingerprint `48:62:D8:CD:A4:9C:8B:E8:1A:CB:C3:C9:91:9C:87:9F:87:C9:28:EF:8C:09:DE:E8:DC:03:18:1A:89:EC:81:6D`. `android/key.properties` points to it. Both files are excluded from version control. Back up both files somewhere safe and private. The password is short and easy to guess, so do not share the keystore. If the key is lost or leaked, the upload key can be reset through Play Console support when Play App Signing is on.
+- A signed release bundle built locally (`puro flutter build appbundle --release`).
+- Still to do: run the first `shorebird release android`, then upload its bundle to the Play internal testing track.
 
 The app is new. Run `bash tool/setup.sh` on your Mac to register with your account. The script runs `shorebird login` and `shorebird init --display-name 'Shaadi Wedding Card Maker'`. It does not force reinitialization.
 
@@ -66,12 +68,16 @@ The plan was to first check whether people finish and share invitations. The app
 - **Designs:** 18, up from 6. The six new ornament styles are jaali lattice, mandala, marigold garlands, henna paisley, eight-pointed stars and minimal, each in two colour schemes. Each design lists the occasions it suits, and the gallery and editor show those first. The original six designs and existing drafts are unchanged. Run `puro flutter test tool/design_sheet_test.dart` to render every design to `build/screens/designs-en.png` and `designs-ur.png`.
 - **Couple photo:** optional. It is shown in a round frame at the top of the card and picked with the Android photo picker, which needs no storage permission. The app saves an upright copy of at most 1600 pixels in its private files. Deleting a card removes its photo unless a copy of the card still uses it, and photos that no card uses are removed at the next launch.
 - **Guest batches:** each card can hold up to 200 guest names, one per line. The preview can personalise the card for one guest ("Dear Khan family") before sharing or saving. "Save a card for each guest" writes one numbered PNG per guest into a folder the person picks.
-- **Tests:** analyzer clean and 16 tests passed. The real-font render and the debug APK build also passed.
-- **Not done yet:** background removal needs an on-device ML model, which adds app size and a Google Play services dependency, so it waits for a decision. Animated or video invitations, more design batches toward 50, and any AdMob decision come later. New designs and Dart-only changes can ship as Shorebird patches. The photo and folder features changed native Android code, so they need a new Play release.
+- **Tests:** analyzer clean and 16 tests passed. The real-font render, the debug APK and the signed release bundle also built.
+- **Background removal:** fully on the device. It uses the MediaPipe Selfie Segmenter model (`assets/models/selfie_segmenter.tflite`, 250 KB, Apache 2.0, licence listed in the app's licences) through `com.google.mediapipe:tasks-vision` 1.2.3. That is the newest release that still supports Android 7; 1.3.0 and later need Android 9. The library adds about 15 MB of native code per phone architecture before compression. Its native libraries meet Play's 16 KB page-size requirement. "Remove background" saves a transparent copy, shown on a tint of the design's colours, and "Restore background" undoes it during the same edit. The model is made for people close to the camera, so distant group shots may lose detail.
+- **On-device test:** `puro flutter test integration_test/background_test.dart` runs the real model on a connected Android device or emulator. It passed on a Pixel 8 Pro emulator. It needs internet access to download MediaPipe's sample portrait.
+- **Not done yet:** Animated or video invitations, more design batches toward 50, and any AdMob decision come later. New designs and Dart-only changes can ship as Shorebird patches. The photo, folder and background features changed native Android code, so they need a new Play release.
 
 ### M5 device checklist
 
 - [ ] Add a photo through the system photo picker and also through the fallback picker on an Android 12 or earlier device. Check a portrait photo taken on the phone appears upright.
+- [ ] Remove the background from a couple photo and a group photo, then restore it. Check the edges on the exported PNG, and try a photo with nobody in it.
+- [ ] Install the Play build and remove a background once. This confirms that R8 shrinking kept the MediaPipe classes.
 - [ ] Remove a photo, and delete a card with a photo and its copy. Restart and confirm the remaining card keeps its photo.
 - [ ] Enter 20 guest names, personalise for one and share it. Then save a card for each guest into a new folder and confirm the files and their order.
 - [ ] Cancel the folder picker and the photo picker once each. Check that Urdu and Arabic guest names read correctly on the card.
