@@ -1,0 +1,49 @@
+name: shaadi_studio
+description: Offline, multilingual wedding invitation designer for Android.
+publish_to: none
+version: 0.1.0+1
+environment:
+  sdk: ">=3.14.0 <4.0.0"
+  flutter: ">=3.50.0"
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  material_ui: ^1.14.0
+  flutter_riverpod: ^3.5.0
+  intl: ^0.20.3
+  pdf: ^3.11.3
+  qr_flutter: ^4.1.0
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+flutter:
+  generate: true
+  uses-material-design: true
+  assets:
+    - assets/fonts/dmsans-LICENSE.txt
+    - assets/fonts/fraunces-LICENSE.txt
+    - assets/fonts/greatvibes-LICENSE.txt
+    - assets/fonts/notonaskharabic-LICENSE.txt
+    - assets/fonts/notosansdevanagari-LICENSE.txt
+    - assets/models/selfie_segmenter.tflite
+    - assets/models/selfie_segmenter-LICENSE.txt
+    - shorebird.yaml
+  fonts:
+    - family: DM
+      fonts:
+        - asset: assets/fonts/dmsans.ttf
+    - family: Fraunces
+      fonts:
+        - asset: assets/fonts/fraunces.ttf
+    - family: Script
+      fonts:
+        - asset: assets/fonts/greatvibes.ttf
+    - family: Naskh
+      fonts:
+        - asset: assets/fonts/notonaskharabic.ttf
+    - family: Deva
+      fonts:
+        - asset: assets/fonts/notosansdevanagari.ttf

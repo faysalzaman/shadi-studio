@@ -1,0 +1,121 @@
+{
+  "@@locale": "en",
+  "title": "Shaadi Studio",
+  "language": "Language",
+  "browse": "Designs",
+  "drafts": "My cards",
+  "hero": "Your wedding,\nyour invitation",
+  "start": "Create a card",
+  "collection": "Choose a design",
+  "wedding": "Wedding",
+  "nikah": "Nikah",
+  "mehndi": "Mehndi",
+  "walima": "Walima",
+  "reception": "Reception",
+  "engagement": "Engagement",
+  "haldi": "Haldi",
+  "baraat": "Baraat",
+  "ivory": "Ivory arches",
+  "midnight": "Moonlit garden",
+  "ruby": "Royal ruby",
+  "rose": "Rose garden",
+  "indigo": "Blue palace",
+  "sage": "Olive grove",
+  "invite": "Please join us to celebrate",
+  "andWord": "&",
+  "edit": "Edit invitation",
+  "save": "Save",
+  "saved": "Saved to My cards",
+  "event": "Celebration",
+  "first": "First name on card",
+  "second": "Second name on card",
+  "date": "Date and time",
+  "venue": "Venue and address",
+  "message": "Invitation message",
+  "optional": "Optional",
+  "qr": "Add a map QR code",
+  "qrNote": "Opens a Google Maps search for your venue. Check the address before sharing.",
+  "requiredField": "Please fill in this field",
+  "preview": "Preview",
+  "ready": "Your invitation",
+  "share": "Share invitation",
+  "saveImage": "Save PNG",
+  "savePdf": "Save PDF",
+  "fileSaved": "File saved",
+  "error": "Couldn’t finish that action. Please try again.",
+  "empty": "Your saved cards will appear here",
+  "delete": "Delete",
+  "confirmDelete": "Delete this card from your device?",
+  "discard": "Discard changes?",
+  "discardButton": "Discard",
+  "cancel": "Cancel",
+  "details": "Event details",
+  "style": "Card style",
+  "cardLang": "Invitation language",
+  "lettering": "Name style",
+  "classic": "Classic",
+  "script": "Calligraphy",
+  "bold": "Bold",
+  "untitled": "Untitled invitation",
+  "sampleOne": "Aisha",
+  "sampleTwo": "Zayn",
+  "sampleDate": "18 April 2027 · 7 PM",
+  "sampleVenue": "Rosewood Gardens",
+  "one": "Aarav",
+  "two": "Meera",
+  "photos": "Save or share",
+  "copy": "Create a copy",
+  "options": "Card options",
+  "loadFailed": "Saved cards could not be read. Restart the app to try again.",
+  "jaaliSandstone": "Sandstone jaali",
+  "jaaliEmerald": "Emerald jaali",
+  "mandalaSaffron": "Saffron mandala",
+  "mandalaPlum": "Plum mandala",
+  "marigoldHaldi": "Haldi marigolds",
+  "marigoldMehndi": "Mehndi marigolds",
+  "paisleyHenna": "Henna paisley",
+  "paisleyTeal": "Peacock paisley",
+  "starPearl": "Pearl stars",
+  "starEmerald": "Emerald stars",
+  "minimalBlush": "Blush minimal",
+  "minimalCharcoal": "Charcoal minimal",
+  "addPhoto": "Add a photo",
+  "changePhoto": "Change photo",
+  "removePhoto": "Remove photo",
+  "photoNote": "The photo stays on this device until you share the card.",
+  "guests": "Guest names",
+  "guestsHint": "One name per line, for example Khan family",
+  "guestLine": "Dear {name}",
+  "everyone": "Everyone",
+  "forGuest": "Personalise for a guest",
+  "saveAll": "Save a card for each guest",
+  "savingProgress": "Saving {done} of {total}",
+  "savedAll": "{count, plural, =1{1 card saved} other{{count} cards saved}}",
+  "@guestLine": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@savingProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@savedAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "removeBackground": "Remove background",
+  "restoreBackground": "Restore background",
+  "noPerson": "No people were found in this photo. Try a closer photo."
+}
