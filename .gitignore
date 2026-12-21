@@ -12,6 +12,9 @@
 .swiftpm/
 migrate_working_dir/
 
+.lh/
+.vscode/code-counter/
+
 # IntelliJ related
 *.iml
 *.ipr
