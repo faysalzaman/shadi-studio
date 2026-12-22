@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -14,8 +15,17 @@ class PhotoStore {
   const PhotoStore([this.dir]);
   final String? dir;
 
-  static Future<PhotoStore> open() async =>
-      PhotoStore(await deviceChannel.invokeMethod<String>('photoDir'));
+  /// The photo folder, or no photos where the native bridge is missing,
+  /// such as on iOS: the bridge in MainActivity is Android-only.
+  static Future<PhotoStore> open() async {
+    try {
+      return PhotoStore(await deviceChannel.invokeMethod<String>('photoDir'));
+    } on MissingPluginException {
+      return const PhotoStore();
+    } on PlatformException {
+      return const PhotoStore();
+    }
+  }
 
   File? file(String? name) {
     if (dir == null || name == null || name.contains('/')) return null;
