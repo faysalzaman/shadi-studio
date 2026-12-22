@@ -1,7 +1,11 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/links.dart';
+import '../../core/photos.dart';
+import '../../core/snapshot.dart';
 import '../../core/store.dart';
 import '../../core/theme.dart';
 import '../../core/updates.dart';
@@ -126,6 +130,144 @@ class _HomeState extends ConsumerState<Home> {
     );
   }
 
+  /// A design in the gallery, as a picture of the card with its name.
+  Widget designTile(Design d, Strings s, void Function(Design) create) =>
+      Semantics(
+        button: true,
+        label: '${d.label(s)} · ${event.label(s)}',
+        excludeSemantics: true,
+        child: InkWell(
+          key: ValueKey(d.name),
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => create(d),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              DecoratedBox(
+                decoration: cardShadow,
+                child: Snapshot(
+                  id: ('design', d, event, s.localeName),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(11),
+                    child: InvitationCard(
+                      Invitation(
+                        id: 'sample',
+                        language: s.localeName,
+                        design: d,
+                        occasion: event,
+                      ),
+                      example: true,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 9),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      d.label(s),
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const Icon(Icons.arrow_forward, size: 17, color: wine),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+
+  /// A saved card in My cards.
+  Widget draftTile(Invitation card, Strings s) {
+    final photo = ref.read(photoStoreProvider).file(card.photo);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Material(
+        color: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: Color(0xfff0e3dd)),
+        ),
+        child: InkWell(
+          onTap: () => open(card),
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 69,
+                  child: Snapshot(
+                    id: jsonEncode(card.toJson()),
+                    waitFor: photo == null ? null : photoImage(photo),
+                    child: InvitationCard(card, example: true),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        card.names.isEmpty ? s.untitled : card.names,
+                        style: heading(18),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        card.occasion.label(s),
+                        style: const TextStyle(color: wine),
+                      ),
+                      if (card.date.isNotEmpty)
+                        Text(
+                          card.date,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                    ],
+                  ),
+                ),
+                PopupMenuButton<String>(
+                  tooltip: s.options,
+                  onSelected: (action) async {
+                    if (action == 'copy') {
+                      open(card.copyWith(id: Invitation.newId()));
+                      return;
+                    }
+                    if (await confirm(
+                          context,
+                          s.confirmDelete,
+                          s.delete,
+                          s.cancel,
+                        ) &&
+                        mounted) {
+                      try {
+                        await ref
+                            .read(libraryProvider.notifier)
+                            .remove(card.id);
+                      } catch (_) {
+                        if (mounted) notice(context, s.error);
+                      }
+                    }
+                  },
+                  itemBuilder: (_) => [
+                    PopupMenuItem(value: 'copy', child: Text(s.copy)),
+                    PopupMenuItem(value: 'delete', child: Text(s.delete)),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
@@ -182,238 +324,134 @@ class _HomeState extends ConsumerState<Home> {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 820),
-            child: ListView(
+            // Built lazily, a row at a time, so only cards near the screen
+            // exist. Each card is drawn once into a picture: see Snapshot.
+            child: CustomScrollView(
               key: PageStorageKey(page),
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-              children: [
-                if (state.readError)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: Text(s.loadFailed),
-                  ),
-                if (page == 0) ...[
-                  _HeroBanner(
-                    onCreate: () => create(),
-                    language: s.localeName,
-                    event: event,
-                  ),
-                  const SizedBox(height: 24),
-                  Text(s.collection, style: heading(23)),
-                  const SizedBox(height: 13),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        for (final e in Occasion.values)
-                          Padding(
-                            padding: const EdgeInsetsDirectional.only(end: 8),
-                            child: ChoiceChip(
-                              label: Text(e.label(s)),
-                              selected: e == event,
-                              showCheckmark: false,
-                              selectedColor: wine,
-                              shape: const StadiumBorder(),
-                              side: BorderSide(
-                                color: e == event
-                                    ? wine
-                                    : const Color(0xffdecfc9),
-                              ),
-                              labelStyle: TextStyle(
-                                color: e == event ? Colors.white : ink,
-                                fontWeight: FontWeight.w500,
-                              ),
-                              onSelected: (_) => setState(() => event = e),
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                  sliver: SliverList.list(
+                    children: [
+                      if (state.readError)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: Text(s.loadFailed),
+                        ),
+                      if (page == 0) ...[
+                        _HeroBanner(
+                          onCreate: () => create(),
+                          language: s.localeName,
+                          event: event,
+                        ),
+                        const SizedBox(height: 24),
+                        Text(s.collection, style: heading(23)),
+                        const SizedBox(height: 13),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              for (final e in Occasion.values)
+                                Padding(
+                                  padding: const EdgeInsetsDirectional.only(
+                                    end: 8,
+                                  ),
+                                  child: ChoiceChip(
+                                    label: Text(e.label(s)),
+                                    selected: e == event,
+                                    showCheckmark: false,
+                                    selectedColor: wine,
+                                    shape: const StadiumBorder(),
+                                    side: BorderSide(
+                                      color: e == event
+                                          ? wine
+                                          : const Color(0xffdecfc9),
+                                    ),
+                                    labelStyle: TextStyle(
+                                      color: e == event ? Colors.white : ink,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                    onSelected: (_) =>
+                                        setState(() => event = e),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                      ] else ...[
+                        Text(s.drafts, style: heading(28)),
+                        const SizedBox(height: 20),
+                        if (state.cards.isEmpty && !state.readError) ...[
+                          const SizedBox(height: 70),
+                          const Icon(
+                            Icons.mail_outline_rounded,
+                            size: 60,
+                            color: wine,
+                          ),
+                          const SizedBox(height: 15),
+                          Text(
+                            s.empty,
+                            textAlign: TextAlign.center,
+                            style: heading(19),
+                          ),
+                          const SizedBox(height: 24),
+                          Center(
+                            child: FilledButton.icon(
+                              onPressed: () => create(),
+                              icon: const Icon(Icons.add),
+                              label: Text(s.start),
                             ),
                           ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  LayoutBuilder(
-                    builder: (context, box) {
-                      final n = box.maxWidth > 630 ? 3 : 2;
-                      return Wrap(
-                        spacing: 16,
-                        runSpacing: 20,
-                        children: [
-                          for (final d in Design.forOccasion(event))
-                            SizedBox(
-                              width: (box.maxWidth - 16 * (n - 1)) / n,
-                              child: Semantics(
-                                button: true,
-                                label: '${d.label(s)} · ${event.label(s)}',
-                                excludeSemantics: true,
-                                child: InkWell(
-                                  key: ValueKey(d.name),
-                                  borderRadius: BorderRadius.circular(12),
-                                  onTap: () => create(d),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      DecoratedBox(
-                                        decoration: cardShadow,
-                                        child: ClipRRect(
-                                          borderRadius: BorderRadius.circular(
-                                            11,
-                                          ),
-                                          child: InvitationCard(
-                                            Invitation(
-                                              id: 'sample',
-                                              language: s.localeName,
-                                              design: d,
-                                              occasion: event,
-                                            ),
-                                            example: true,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(height: 9),
-                                      Row(
-                                        children: [
-                                          Expanded(
-                                            child: Text(
-                                              d.label(s),
-                                              style: const TextStyle(
-                                                fontSize: 15,
-                                                fontWeight: FontWeight.w600,
-                                              ),
-                                            ),
-                                          ),
-                                          const Icon(
-                                            Icons.arrow_forward,
-                                            size: 17,
-                                            color: wine,
-                                          ),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
                         ],
-                      );
-                    },
+                      ],
+                    ],
                   ),
-                ] else ...[
-                  Text(s.drafts, style: heading(28)),
-                  const SizedBox(height: 20),
-                  if (state.cards.isEmpty && !state.readError) ...[
-                    const SizedBox(height: 70),
-                    const Icon(
-                      Icons.mail_outline_rounded,
-                      size: 60,
-                      color: wine,
-                    ),
-                    const SizedBox(height: 15),
-                    Text(
-                      s.empty,
-                      textAlign: TextAlign.center,
-                      style: heading(19),
-                    ),
-                    const SizedBox(height: 24),
-                    Center(
-                      child: FilledButton.icon(
-                        onPressed: () => create(),
-                        icon: const Icon(Icons.add),
-                        label: Text(s.start),
-                      ),
-                    ),
-                  ],
-                  for (final card in state.cards)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 14),
-                      child: Material(
-                        color: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          side: const BorderSide(color: Color(0xfff0e3dd)),
-                        ),
-                        child: InkWell(
-                          onTap: () => open(card),
-                          borderRadius: BorderRadius.circular(16),
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Row(
-                              children: [
-                                SizedBox(
-                                  width: 69,
-                                  child: InvitationCard(card, example: true),
+                ),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+                  sliver: page == 0
+                      ? SliverLayoutBuilder(
+                          builder: (context, box) {
+                            final width = box.crossAxisExtent;
+                            final n = width > 630 ? 3 : 2;
+                            final tile = (width - 16 * (n - 1)) / n;
+                            final designs = Design.forOccasion(event);
+                            final rows = (designs.length / n).ceil();
+                            return SliverList.builder(
+                              itemCount: rows,
+                              itemBuilder: (context, row) => Padding(
+                                padding: EdgeInsets.only(
+                                  bottom: row == rows - 1 ? 0 : 20,
                                 ),
-                                const SizedBox(width: 14),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        card.names.isEmpty
-                                            ? s.untitled
-                                            : card.names,
-                                        style: heading(18),
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    for (var i = 0; i < n; i++) ...[
+                                      if (i > 0) const SizedBox(width: 16),
+                                      SizedBox(
+                                        width: tile,
+                                        child: row * n + i < designs.length
+                                            ? designTile(
+                                                designs[row * n + i],
+                                                s,
+                                                create,
+                                              )
+                                            : null,
                                       ),
-                                      const SizedBox(height: 6),
-                                      Text(
-                                        card.occasion.label(s),
-                                        style: const TextStyle(color: wine),
-                                      ),
-                                      if (card.date.isNotEmpty)
-                                        Text(
-                                          card.date,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
                                     ],
-                                  ),
-                                ),
-                                PopupMenuButton<String>(
-                                  tooltip: s.options,
-                                  onSelected: (action) async {
-                                    if (action == 'copy') {
-                                      open(
-                                        card.copyWith(id: Invitation.newId()),
-                                      );
-                                      return;
-                                    }
-                                    if (await confirm(
-                                          context,
-                                          s.confirmDelete,
-                                          s.delete,
-                                          s.cancel,
-                                        ) &&
-                                        mounted) {
-                                      try {
-                                        await ref
-                                            .read(libraryProvider.notifier)
-                                            .remove(card.id);
-                                      } catch (_) {
-                                        if (context.mounted) {
-                                          notice(context, s.error);
-                                        }
-                                      }
-                                    }
-                                  },
-                                  itemBuilder: (_) => [
-                                    PopupMenuItem(
-                                      value: 'copy',
-                                      child: Text(s.copy),
-                                    ),
-                                    PopupMenuItem(
-                                      value: 'delete',
-                                      child: Text(s.delete),
-                                    ),
                                   ],
                                 ),
-                              ],
-                            ),
-                          ),
+                              ),
+                            );
+                          },
+                        )
+                      : SliverList.builder(
+                          itemCount: state.cards.length,
+                          itemBuilder: (context, i) =>
+                              draftTile(state.cards[i], s),
                         ),
-                      ),
-                    ),
-                ],
+                ),
               ],
             ),
           ),
@@ -492,7 +530,10 @@ class _HeroBanner extends StatelessWidget {
             Positioned.fill(
               child: Transform.flip(
                 flipX: rtl(language),
-                child: const CustomPaint(painter: _Medallion()),
+                child: const Snapshot(
+                  id: 'medallion',
+                  child: CustomPaint(painter: _Medallion()),
+                ),
               ),
             ),
             PositionedDirectional(
@@ -502,14 +543,17 @@ class _HeroBanner extends StatelessWidget {
                 angle: .15,
                 child: DecoratedBox(
                   decoration: cardShadow,
-                  child: InvitationCard(
-                    Invitation(
-                      id: 'example',
-                      language: language,
-                      design: Design.ivory,
-                      occasion: event,
+                  child: Snapshot(
+                    id: ('hero', language, event),
+                    child: InvitationCard(
+                      Invitation(
+                        id: 'example',
+                        language: language,
+                        design: Design.ivory,
+                        occasion: event,
+                      ),
+                      example: true,
                     ),
-                    example: true,
                   ),
                 ),
               ),

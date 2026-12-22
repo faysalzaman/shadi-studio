@@ -1,8 +1,12 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/photos.dart';
+import '../../core/snapshot.dart';
 import '../../core/store.dart';
 import '../../core/theme.dart';
 import '../../l10n/generated/strings.dart';
@@ -25,10 +29,38 @@ class _EditorState extends ConsumerState<Editor> {
 
   /// The photo before its background was removed in this session.
   String? original;
+
+  /// What the design thumbnails show. Typing updates only the large
+  /// preview at once; the thumbnails follow when typing pauses, so a
+  /// keystroke never redraws all of them.
+  late Invitation shown = widget.initial;
+  Timer? settle;
+
   void change(Invitation next) => setState(() {
+    final typed =
+        next.first != card.first ||
+        next.second != card.second ||
+        next.date != card.date ||
+        next.venue != card.venue ||
+        next.message != card.message;
     card = next;
     dirty = true;
+    settle?.cancel();
+    if (typed) {
+      settle = Timer(const Duration(milliseconds: 600), () {
+        if (mounted) setState(() => shown = card);
+      });
+    } else {
+      shown = next;
+    }
   });
+
+  @override
+  void dispose() {
+    settle?.cancel();
+    super.dispose();
+  }
+
   void close() {
     setState(() => canLeave = true);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -113,6 +145,11 @@ class _EditorState extends ConsumerState<Editor> {
     final c = lookupStrings(Locale(card.language));
     final canScript = card.language == 'en';
     final photo = ref.watch(photoStoreProvider).file(card.photo);
+    // Everything a design thumbnail shows apart from its design. Guests
+    // never appear on it.
+    final look = jsonEncode(
+      shown.copyWith(design: Design.ivory, guests: const []).toJson(),
+    );
     Widget field(
       String key,
       String title,
@@ -428,7 +465,7 @@ class _EditorState extends ConsumerState<Editor> {
                         spacing: 12,
                         runSpacing: 12,
                         children: [
-                          for (final d in Design.forOccasion(card.occasion))
+                          for (final d in Design.forOccasion(shown.occasion))
                             Semantics(
                               button: true,
                               selected: card.design == d,
@@ -448,9 +485,15 @@ class _EditorState extends ConsumerState<Editor> {
                                           : Colors.transparent,
                                     ),
                                   ),
-                                  child: InvitationCard(
-                                    card.copyWith(design: d),
-                                    example: true,
+                                  child: Snapshot(
+                                    id: (d, look),
+                                    waitFor: photo == null
+                                        ? null
+                                        : photoImage(photo),
+                                    child: InvitationCard(
+                                      shown.copyWith(design: d),
+                                      example: true,
+                                    ),
                                   ),
                                 ),
                               ),

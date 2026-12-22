@@ -137,7 +137,12 @@ void main() {
       final s = lookupStrings(Locale(lang));
       await tester.tap(find.text(s.nikah).first);
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byKey(const ValueKey('midnight')));
+      // Rows are built only as they scroll into view.
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('midnight')),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.tap(find.byKey(const ValueKey('midnight')));
       await tester.pumpAndSettle();
       expect(find.byType(TextFormField), findsNWidgets(6));
@@ -389,6 +394,61 @@ void main() {
     await launch(tester);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('update')), findsNothing);
+  });
+  testWidgets('Home draws each card once, then scrolls pictures', (
+    tester,
+  ) async {
+    var built = 0;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [storeProvider.overrideWithValue(MemoryStore())],
+        child: const StudioApp(),
+      ),
+    );
+    // Rows are built lazily: the first frame has the banner and the rows
+    // near the screen, not all 18 designs.
+    built = find.byType(InvitationCard).evaluate().length;
+    expect(built, lessThan(10));
+    await tester.pumpAndSettle();
+    // Once drawn, every card is shown as a picture.
+    expect(find.byType(InvitationCard), findsNothing);
+    expect(find.byType(RawImage), findsWidgets);
+    final list = find.byType(Scrollable).first;
+    for (final dy in [-1500.0, -1500.0, 3000.0]) {
+      await tester.drag(list, Offset(0, dy));
+      await tester.pumpAndSettle();
+      expect(find.byType(InvitationCard), findsNothing);
+    }
+    // Coming back reuses the stored pictures instead of drawing again.
+    await tester.tap(find.text('Nikah'));
+    await tester.pump();
+    expect(find.byType(InvitationCard), findsWidgets);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Wedding'));
+    await tester.pump();
+    expect(find.byType(InvitationCard), findsNothing);
+  });
+  testWidgets('Typing redraws only the large preview, not every design', (
+    tester,
+  ) async {
+    await launch(tester);
+    await tester.tap(find.byKey(const Key('create')));
+    await tester.pumpAndSettle();
+    // The design thumbnails are pictures; only the preview is live.
+    expect(find.byType(InvitationCard), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('first')), 'Amal');
+    await tester.pump();
+    Finder onCards(String name) => find.descendant(
+      of: find.byType(InvitationCard),
+      matching: find.text(name),
+    );
+    expect(find.byType(InvitationCard), findsOneWidget);
+    expect(onCards('Amal'), findsOneWidget);
+    // After a pause, the thumbnails are drawn once with the new name.
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(onCards('Amal').evaluate().length, greaterThan(1));
+    await tester.pumpAndSettle();
+    expect(find.byType(InvitationCard), findsOneWidget);
   });
   test('Startup works without the native bridge', () async {
     TestWidgetsFlutterBinding.ensureInitialized();

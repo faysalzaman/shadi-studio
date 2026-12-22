@@ -551,7 +551,11 @@ void main() {
     });
 
     // Phone screenshots, one set per listing language.
-    view.physicalSize = const Size(390, 844);
+    // Render at the capture density: the home screen keeps its cards as
+    // pictures taken at the screen's density, which must match.
+    const density = 860 / 390;
+    view.devicePixelRatio = density;
+    view.physicalSize = const Size(390, 844) * density;
     final screen = GlobalKey();
     for (final MapEntry(key: lang, value: listing) in listings.entries) {
       final s = lookupStrings(Locale(lang));
@@ -562,7 +566,7 @@ void main() {
           final render =
               screen.currentContext!.findRenderObject()
                   as RenderRepaintBoundary;
-          shots.add(await render.toImage(pixelRatio: 860 / 390));
+          shots.add(await render.toImage(pixelRatio: density));
         });
       }
 
@@ -588,7 +592,7 @@ void main() {
       final chips = tester.getTopLeft(find.byType(ChoiceChip).first).dy;
       final bar = tester.getBottomLeft(find.byType(AppBar)).dy;
       await tester.drag(
-        find.byType(ListView).first,
+        find.byType(CustomScrollView).first,
         Offset(0, bar + 8 - chips),
       );
       await shoot();
