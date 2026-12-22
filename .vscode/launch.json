@@ -1,0 +1,28 @@
+{
+  // Debug is for hot reload and breakpoints; it runs unoptimised code and is
+  // much slower. Judge smoothness with Profile or Release only.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Shaadi Studio (debug)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "flutterMode": "debug"
+    },
+    {
+      "name": "Shaadi Studio (profile: real speed, with DevTools)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "flutterMode": "profile"
+    },
+    {
+      "name": "Shaadi Studio (release: what users get)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "flutterMode": "release"
+    }
+  ]
+}
