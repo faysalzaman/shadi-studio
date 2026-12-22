@@ -34,7 +34,9 @@
 - Registered with Shorebird as "Shaadi Wedding Card Maker" (app ID `c1f74c11-0b6c-4b23-80fd-9c3b78cc1bd4`). `shorebird.yaml` is listed under Flutter assets and `shorebird doctor` reports no issues.
 - The upload key is `android/upload-keystore.jks`, with alias `upload` and SHA-256 fingerprint `48:62:D8:CD:A4:9C:8B:E8:1A:CB:C3:C9:91:9C:87:9F:87:C9:28:EF:8C:09:DE:E8:DC:03:18:1A:89:EC:81:6D`. `android/key.properties` points to it. Both files are excluded from version control. Back up both files somewhere safe and private. The password is short and easy to guess, so do not share the keystore. If the key is lost or leaked, the upload key can be reset through Play Console support when Play App Signing is on.
 - A signed release bundle built locally (`puro flutter build appbundle --release`).
-- Still to do: run the first `shorebird release android`, then upload its bundle to the Play internal testing track.
+- **App icon:** a cream invitation with a gold arch and a wax seal, on wine. It has adaptive layers, a monochrome layer for themed icons on Android 13 and later, and flat and round icons for Android 7. The launch screen now uses the app's paper colour.
+- **Store graphics** are in `store/`: the 512 × 512 Play icon, the 1024 × 500 feature graphic, and five 1080 × 1920 phone screenshots each in English, Urdu, Hindi and Arabic. See `store/README.md` for which file goes in which Play Console field. `tool/store_assets_test.dart` regenerates them.
+- Still to do: run the first `shorebird release android`, then upload its bundle and the store graphics to the Play internal testing track.
 
 The app is new. Run `bash tool/setup.sh` on your Mac to register with your account. The script runs `shorebird login` and `shorebird init --display-name 'Shaadi Wedding Card Maker'`. It does not force reinitialization.
 

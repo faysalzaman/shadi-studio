@@ -48,6 +48,8 @@ Drafts live in private Android app preferences. Clearing app storage or uninstal
 | Native integration | Kotlin in `android/app/src/main/kotlin/com/sairatec/shaadistudio/MainActivity.kt` handles app preferences, document saving and file sharing |
 | Typography | Bundled DM Sans, Fraunces, Great Vibes, Noto Naskh Arabic and Noto Sans Devanagari with their licenses under `assets/fonts` |
 
+Play Store graphics and launcher icons are generated into `store/` and `android/app/src/main/res` by `puro flutter test tool/store_assets_test.dart`. See [store/README.md](store/README.md).
+
 After editing ARB files, run the localization generator. The optional render check writes sample cards and screenshots to `build/screens`.
 
 ```bash

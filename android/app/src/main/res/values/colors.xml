@@ -1,1 +1,5 @@
-<resources><color name="burgundy">#801F3C</color></resources>
+<resources>
+    <color name="burgundy">#801F3C</color>
+    <!-- The app's paper colour, shown behind the launch icon. -->
+    <color name="paper">#FFFAF6</color>
+</resources>
