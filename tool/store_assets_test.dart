@@ -3,7 +3,8 @@
 //
 //   puro flutter test tool/store_assets_test.dart
 //
-// Writes android/app/src/main/res/mipmap-*/ic_launcher*.png and store/.
+// Writes android/app/src/main/res/mipmap-*/ic_launcher*.png, the iOS app
+// icon and launch image in ios/Runner/Assets.xcassets, and store/.
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -272,6 +273,49 @@ Future<void> launcherIcons() async {
   }
 }
 
+/// The iOS app icon, one 1024 image that iOS scales and masks itself. The
+/// standard icon has no alpha, as App Store Connect requires. The dark and
+/// tinted icons of iOS 18 leave the background clear for the system.
+Future<void> iosIcons() async {
+  const dir = 'ios/Runner/Assets.xcassets';
+  void art(Canvas c, {required bool backdrop, bool mono = false}) {
+    c.scale(1024 / 84);
+    c.translate(-12, -12);
+    if (backdrop) IconArt.background(c);
+    IconArt.foreground(c, mono: mono);
+  }
+
+  final icons = {
+    'Icon-App-1024x1024@1x.png': (Canvas c) => art(c, backdrop: true),
+    'Icon-App-Dark-1024x1024@1x.png': (Canvas c) => art(c, backdrop: false),
+    'Icon-App-Tinted-1024x1024@1x.png': (Canvas c) =>
+        art(c, backdrop: false, mono: true),
+  };
+  for (final MapEntry(key: name, value: paint) in icons.entries) {
+    final image = await draw(1024, 1024, paint);
+    final path = '$dir/AppIcon.appiconset/$name';
+    await (name.contains('-Dark-') || name.contains('-Tinted-')
+        ? savePng(path, image)
+        : saveRgbPng(path, image));
+    image.dispose();
+  }
+  // The launch screen shows the icon, 96 points wide, on the app's paper.
+  for (final (scale, suffix) in [(1, ''), (2, '@2x'), (3, '@3x')]) {
+    final size = 96.0 * scale;
+    final image = await draw(size.toInt(), size.toInt(), (c) {
+      c.clipRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(0, 0, size, size),
+          Radius.circular(size * .225),
+        ),
+      );
+      IconArt.composite(c, size, view: 84);
+    });
+    await savePng('$dir/LaunchImage.imageset/LaunchImage$suffix.png', image);
+    image.dispose();
+  }
+}
+
 void backdrop(Canvas c, Size size) {
   final area = Offset.zero & size;
   c.drawRect(
@@ -371,6 +415,7 @@ void main() {
         await loader.load();
       }
       await launcherIcons();
+      await iosIcons();
     });
 
     // Feature graphic.

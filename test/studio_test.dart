@@ -349,7 +349,7 @@ void main() {
     expect(opened, [privacyPolicyUrl]);
     expect(Uri.parse(privacyPolicyUrl).scheme, 'https');
   });
-  test('Startup works without the native bridge, as on iOS', () async {
+  test('Startup works without the native bridge', () async {
     TestWidgetsFlutterBinding.ensureInitialized();
     final photos = await PhotoStore.open();
     expect(photos.dir, isNull);

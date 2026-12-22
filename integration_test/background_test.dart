@@ -1,4 +1,6 @@
-// Runs the bundled segmentation model on an Android device or emulator.
+// Runs background removal on a device: the bundled LiteRT model on Android,
+// Apple's Vision on a real iPhone or iPad (simulators cannot run Vision's
+// segmentation).
 // Run with: puro flutter test integration_test/background_test.dart
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -23,7 +25,7 @@ void main() {
   ) async {
     final photos = await PhotoStore.open();
     // A public sample portrait from MediaPipe's test assets. Copy it in
-    // first with adb to run offline; otherwise it is downloaded.
+    // first, with adb on Android, to run offline; otherwise it is downloaded.
     final portrait = photos.file('test-portrait.jpg')!;
     if (!portrait.existsSync()) {
       final request = await HttpClient().getUrl(

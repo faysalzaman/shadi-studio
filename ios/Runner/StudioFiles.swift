@@ -38,6 +38,40 @@ struct StudioFiles {
     try Data(value.utf8).write(to: directory.appendingPathComponent(key.filename), options: .atomic)
   }
 
+  /// Writes [bytes] into a folder the person picked, as [name] or, if that is
+  /// taken, "name (1)" and so on, never replacing an existing file.
+  @discardableResult
+  static func saveNew(_ bytes: Data, named name: String, in folder: URL) throws -> URL {
+    guard !name.isEmpty, !name.contains("/"), !name.hasPrefix(".") else {
+      throw CocoaError(.fileWriteInvalidFileName)
+    }
+    let base = (name as NSString).deletingPathExtension
+    let ext = (name as NSString).pathExtension
+    for n in 0..<1000 {
+      let candidate = n == 0 ? name : "\(base) (\(n))" + (ext.isEmpty ? "" : ".\(ext)")
+      let target = folder.appendingPathComponent(candidate)
+      var coordination: NSError?
+      var failure: Error?
+      var taken = false
+      NSFileCoordinator().coordinate(writingItemAt: target, options: [], error: &coordination) { url in
+        if FileManager.default.fileExists(atPath: url.path) {
+          taken = true
+          return
+        }
+        do {
+          try bytes.write(to: url, options: .withoutOverwriting)
+        } catch let error as CocoaError where error.code == .fileWriteFileExists {
+          taken = true
+        } catch {
+          failure = error
+        }
+      }
+      if let error = coordination ?? failure { throw error }
+      if !taken { return target }
+    }
+    throw CocoaError(.fileWriteFileExists)
+  }
+
   /// Use a separate directory per presentation so two invitations never overwrite one another.
   static func stage(_ bytes: Data, pdf: Bool) throws -> URL {
     let folder = FileManager.default.temporaryDirectory

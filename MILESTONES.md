@@ -87,6 +87,38 @@ The plan was to first check whether people finish and share invitations. The app
 - [ ] Cancel the folder picker and the photo picker once each. Check that Urdu and Arabic guest names read correctly on the card.
 - [ ] Ask a native reader to check the new design names and guest lines in Urdu, Hindi and Arabic.
 
+## M6 · iOS — bridge implemented, device test pending
+
+The Dart app is shared. iOS has its own native bridge for the same channel, `com.sairatec.shaadistudio/files`, in `ios/Runner/AppDelegate.swift`, `StudioFiles.swift` and `StudioPhotos.swift`. It adds no plugin, pod or package.
+
+- **Storage:** cards, language and photos are kept in the app's Application Support folder. Photos are in its `photos` subfolder. Cards store only file names, because iOS changes the container path between installs.
+- **Photos:** picked with `PHPickerViewController`, which needs no photo-library permission. Each photo is imported as an upright sRGB JPEG of at most 1600 pixels.
+- **Save, share and folders:**
+  - Save opens the Files export dialog. Share opens the share sheet.
+  - "Save a card for each guest" writes into a folder picked in Files. It never replaces a file; it adds " (1)" to a duplicate name, as Android does.
+- **Links:** the privacy policy and contact links open in Safari or Mail.
+- **Background removal:** Apple's on-device Vision person segmentation at the accurate quality level. It is not the bundled LiteRT model, because Vision ships with iOS and needs no dependency. The edge smoothing and the 1% "no person" rule are the same as on Android.
+  - On the sample portrait, run on a Mac, its cut-out matched Android's LiteRT result to 0.986 IoU.
+  - Simulators cannot run Vision's segmentation ("Could not create inference context"). There, "Remove background" shows the app's error message; it needs a real iPhone or iPad.
+- **Icon and launch screen:**
+  - A single 1024 app icon with no alpha, plus iOS 18 dark and tinted variants.
+  - The launch screen shows the icon on the app's paper colour.
+  - `tool/store_assets_test.dart` generates them all; the 14 old sized icons were removed.
+- **Info.plist:** `ITSAppUsesNonExemptEncryption` is false, so App Store Connect does not ask about export compliance on each upload.
+- **Tests:**
+  - 5 Swift tests in `ios/RunnerTests` (storage, export staging, folder saving, photo import, the no-person case) pass on the iPhone 17 Pro simulator.
+  - The app builds, installs and opens on the simulator.
+
+### M6 still to do
+
+- [ ] Run on a real iPhone. This needs an Apple developer team chosen under Signing & Capabilities in Xcode; the project has none set yet. Then check the photo picker, background removal (also `integration_test/background_test.dart`), save, share, the folder export and the links.
+- [ ] Before an App Store release:
+  - an Apple Developer Program membership and the app in App Store Connect;
+  - a privacy manifest (`PrivacyInfo.xcprivacy`) and the App Privacy answers;
+  - iPhone and iPad screenshots;
+  - an iOS mention in the privacy policy;
+  - `shorebird release ios` if iOS should get code-push patches.
+
 ## Play listing draft
 
 **Shaadi Wedding Card Maker**

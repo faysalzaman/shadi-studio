@@ -1,5 +1,8 @@
+import CoreGraphics
 import Foundation
+import ImageIO
 import Testing
+import UniformTypeIdentifiers
 @testable import Runner
 
 struct RunnerTests {
@@ -27,5 +30,60 @@ struct RunnerTests {
       #expect(file.lastPathComponent == (pdf ? "Invitation.pdf" : "Invitation.png"))
       #expect(try Data(contentsOf: file) == input)
     }
+  }
+
+  @Test func savingIntoAFolderNeverReplacesAFile() throws {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let first = try StudioFiles.saveNew(Data([1]), named: "1 Ayesha.png", in: folder)
+    let second = try StudioFiles.saveNew(Data([2]), named: "1 Ayesha.png", in: folder)
+    #expect(first.lastPathComponent == "1 Ayesha.png")
+    #expect(second.lastPathComponent == "1 Ayesha (1).png")
+    #expect(try Data(contentsOf: first) == Data([1]))
+    #expect(throws: (any Error).self) { try StudioFiles.saveNew(Data([3]), named: "../x.png", in: folder) }
+  }
+
+  /// A landscape JPEG, 3000 by 2000, that its EXIF data turns to portrait.
+  private func sideways(in folder: URL) throws -> URL {
+    let context = try #require(StudioPhotos.canvas(3000, 2000))
+    context.setFillColor(CGColor(srgbRed: 0.2, green: 0.4, blue: 0.8, alpha: 1))
+    context.fill(CGRect(x: 0, y: 0, width: 3000, height: 2000))
+    let url = folder.appendingPathComponent("camera.jpg")
+    let destination = try #require(
+      CGImageDestinationCreateWithURL(url as CFURL, UTType.jpeg.identifier as CFString, 1, nil)
+    )
+    CGImageDestinationAddImage(destination, try #require(context.makeImage()), [
+      kCGImagePropertyOrientation: 6,
+    ] as CFDictionary)
+    #expect(CGImageDestinationFinalize(destination))
+    return url
+  }
+
+  @Test func importedPhotosAreUprightAndSmall() throws {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let photos = StudioPhotos(directory: folder)
+    let name = try photos.importPhoto(from: try sideways(in: folder))
+    #expect(name.hasPrefix("photo-") && name.hasSuffix(".jpg"))
+    let image = try #require(StudioPhotos.decode(try photos.file(name), maxPixels: 4000))
+    #expect(image.width == 1067 && image.height == 1600)
+    #expect(throws: (any Error).self) { try photos.file("../cards-v1.json") }
+  }
+
+  @Test func aPhotoWithNobodyInItKeepsNothing() throws {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let photos = StudioPhotos(directory: folder)
+    let name = try photos.importPhoto(from: try sideways(in: folder))
+    #if targetEnvironment(simulator)
+    // Vision's segmentation needs a real device; it must still fail cleanly.
+    #expect(throws: (any Error).self) { try photos.removeBackground(name) }
+    #else
+    #expect(throws: NoPersonError.self) { try photos.removeBackground(name) }
+    #endif
+    #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).count == 2)
   }
 }

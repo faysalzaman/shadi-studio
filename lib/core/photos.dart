@@ -7,7 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import '../features/invitation/model.dart';
 import 'store.dart';
 
-/// Couple photos, kept in the app's private files folder on Android.
+/// Couple photos, kept in the app's private storage: MainActivity.kt on
+/// Android, StudioPhotos.swift on iOS.
 ///
 /// Cards store only a file name. Without a folder, as in tests, there are no
 /// photos and every operation does nothing.
@@ -16,7 +17,7 @@ class PhotoStore {
   final String? dir;
 
   /// The photo folder, or no photos where the native bridge is missing,
-  /// such as on iOS: the bridge in MainActivity is Android-only.
+  /// as on a platform without one.
   static Future<PhotoStore> open() async {
     try {
       return PhotoStore(await deviceChannel.invokeMethod<String>('photoDir'));
