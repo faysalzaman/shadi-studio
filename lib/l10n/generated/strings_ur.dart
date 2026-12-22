@@ -310,4 +310,16 @@ class StringsUr extends Strings {
 
   @override
   String get licenses => 'لائسنس';
+
+  @override
+  String get updateTitle => 'اپ ڈیٹ دستیاب ہے';
+
+  @override
+  String get updateBody => 'شادی اسٹوڈیو کا نیا ورژن دستیاب ہے۔';
+
+  @override
+  String get updateNow => 'اپ ڈیٹ کریں';
+
+  @override
+  String get later => 'بعد میں';
 }

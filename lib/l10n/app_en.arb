@@ -121,5 +121,9 @@
   "about": "About",
   "privacyPolicy": "Privacy policy",
   "contact": "Contact us",
-  "licenses": "Licences"
+  "licenses": "Licences",
+  "updateTitle": "Update available",
+  "updateBody": "A newer version of Shaadi Studio is available.",
+  "updateNow": "Update",
+  "later": "Later"
 }

@@ -97,5 +97,9 @@
   "about": "حول التطبيق",
   "privacyPolicy": "سياسة الخصوصية",
   "contact": "اتصل بنا",
-  "licenses": "التراخيص"
+  "licenses": "التراخيص",
+  "updateTitle": "تحديث متاح",
+  "updateBody": "يتوفر إصدار أحدث من استوديو الأفراح.",
+  "updateNow": "تحديث",
+  "later": "لاحقًا"
 }

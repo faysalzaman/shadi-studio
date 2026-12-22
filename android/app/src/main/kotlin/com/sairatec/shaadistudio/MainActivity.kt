@@ -13,6 +13,10 @@ import android.os.Build
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import androidx.core.content.FileProvider
+import com.google.android.play.core.appupdate.AppUpdateManagerFactory
+import com.google.android.play.core.appupdate.AppUpdateOptions
+import com.google.android.play.core.install.model.AppUpdateType
+import com.google.android.play.core.install.model.UpdateAvailability
 import io.flutter.FlutterInjector
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -41,6 +45,8 @@ class MainActivity : FlutterActivity() {
     private val waiting = mutableMapOf<Int, MethodChannel.Result>()
     // The segmentation model, loaded on first use, on the io thread only.
     private var interpreter: Interpreter? = null
+    // Google Play in-app updates. Fails quietly for builds not installed from Play.
+    private val updates by lazy { AppUpdateManagerFactory.create(this) }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -136,11 +142,55 @@ class MainActivity : FlutterActivity() {
                             } catch (e: Exception) { fail(result, e) }
                         }
                     }
+                    "checkUpdate" -> updates.appUpdateInfo
+                        .addOnSuccessListener { info ->
+                            result.success(info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE)
+                        }
+                        .addOnFailureListener { result.success(false) }
+                    "startUpdate" -> updates.appUpdateInfo
+                        .addOnSuccessListener { info ->
+                            if (info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE &&
+                                info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE)
+                            ) {
+                                // Play's own full-screen update. It restarts the app when done.
+                                updates.startUpdateFlow(
+                                    info, this, AppUpdateOptions.defaultOptions(AppUpdateType.IMMEDIATE),
+                                ).addOnCompleteListener { result.success(null) }
+                            } else {
+                                openListing(result)
+                            }
+                        }
+                        .addOnFailureListener { openListing(result) }
                     else -> result.notImplemented()
                 }
             } catch (e: Exception) { fail(result, e) }
         }
         io.execute { purgeOldShares() }
+    }
+
+    /** Opens the app's page in the Play Store, or on the web without it. */
+    private fun openListing(result: MethodChannel.Result) {
+        try {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$packageName")))
+            } catch (e: ActivityNotFoundException) {
+                startActivity(
+                    Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$packageName")),
+                )
+            }
+            result.success(null)
+        } catch (e: Exception) { fail(result, e) }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // An update the person started was interrupted, such as by leaving the
+        // app: show Play's update screen again, as Google recommends.
+        updates.appUpdateInfo.addOnSuccessListener { info ->
+            if (info.updateAvailability() == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS) {
+                updates.startUpdateFlow(info, this, AppUpdateOptions.defaultOptions(AppUpdateType.IMMEDIATE))
+            }
+        }
     }
 
     private fun purgeOldShares() {

@@ -349,6 +349,47 @@ void main() {
     expect(opened, [privacyPolicyUrl]);
     expect(Uri.parse(privacyPolicyUrl).scheme, 'https');
   });
+  for (final choice in ['update-now', 'update-later']) {
+    testWidgets('A store update is offered at launch: $choice', (tester) async {
+      final calls = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        deviceChannel,
+        (call) async {
+          calls.add(call.method);
+          return call.method == 'checkUpdate' ? true : null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          deviceChannel,
+          null,
+        ),
+      );
+      await launch(tester, lang: 'ur');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('update')), findsOneWidget);
+      expect(find.text('اپ ڈیٹ دستیاب ہے'), findsOneWidget);
+      await tester.tap(find.byKey(Key(choice)));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('update')), findsNothing);
+      expect(calls, ['checkUpdate', if (choice == 'update-now') 'startUpdate']);
+    });
+  }
+  testWidgets('No update dialog without a newer version', (tester) async {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      deviceChannel,
+      (call) async => call.method == 'checkUpdate' ? false : null,
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        deviceChannel,
+        null,
+      ),
+    );
+    await launch(tester);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('update')), findsNothing);
+  });
   test('Startup works without the native bridge', () async {
     TestWidgetsFlutterBinding.ensureInitialized();
     final photos = await PhotoStore.open();

@@ -311,4 +311,16 @@ class StringsHi extends Strings {
 
   @override
   String get licenses => 'लाइसेंस';
+
+  @override
+  String get updateTitle => 'अपडेट उपलब्ध है';
+
+  @override
+  String get updateBody => 'शादी स्टूडियो का नया वर्शन उपलब्ध है।';
+
+  @override
+  String get updateNow => 'अपडेट करें';
+
+  @override
+  String get later => 'बाद में';
 }

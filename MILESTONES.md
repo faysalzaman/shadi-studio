@@ -38,6 +38,11 @@
 - **Store graphics** are in `store/`: the 512 × 512 Play icon, the 1024 × 500 feature graphic, and five 1080 × 1920 phone screenshots each in English, Urdu, Hindi and Arabic. See `store/README.md` for which file goes in which Play Console field. `tool/store_assets_test.dart` regenerates them.
 - **Privacy policy:** live at https://faysalzaman.github.io/shaadi-studio-legal/privacy/, published with GitHub Pages from the public repo `faysalzaman/shaadi-studio-legal`. The source is `store/privacy/index.html`. The app links to it from the About sheet on the home screen, next to Contact us (faysalzuman00@gmail.com) and Licences.
 - **Play Console:** `store/PLAY_CONSOLE.md` has every answer and text field: the listing in four languages, Data safety, content rating, target audience, release notes and the release steps.
+- **Store updates:** at each launch the app asks the store whether a newer version exists. If one does, it shows an "Update available" dialog in the app's language, with Update and Later.
+  - On Android, Update opens Google Play's own full-screen update, using the Play In-App Updates library (`com.google.android.play:app-update` 2.1.0). If that isn't possible, it opens the Play listing. An update interrupted by leaving the app resumes when the app comes back.
+  - This works only for copies installed from Play, including the internal testing track. Debug and sideloaded installs never see the dialog.
+  - The check goes through the Play Store app on the phone, so the app sends nothing over the internet for it and the Data safety answers stay the same. The privacy policy says this.
+  - Shorebird patches are separate: they still download by themselves and apply on the next restart.
 - Still to do: create the app in Play Console, run the first `shorebird release android`, then upload its bundle and the store graphics to the internal testing track.
 
 The app is new. Run `bash tool/setup.sh` on your Mac to register with your account. The script runs `shorebird login` and `shorebird init --display-name 'Shaadi Wedding Card Maker'`. It does not force reinitialization.
@@ -82,6 +87,7 @@ The plan was to first check whether people finish and share invitations. The app
 - [ ] Add a photo through the system photo picker and also through the fallback picker on an Android 12 or earlier device. Check a portrait photo taken on the phone appears upright.
 - [ ] Remove the background from a couple photo and a group photo, then restore it. Check the edges on the exported PNG, and try a photo with nobody in it.
 - [ ] Install the Play build and remove a background once. This confirms that R8 shrinking kept the LiteRT classes.
+- [ ] Upload a second build with a higher version code to internal testing, open the first one, and check that the update dialog appears and Update installs it.
 - [ ] Remove a photo, and delete a card with a photo and its copy. Restart and confirm the remaining card keeps its photo.
 - [ ] Enter 20 guest names, personalise for one and share it. Then save a card for each guest into a new folder and confirm the files and their order.
 - [ ] Cancel the folder picker and the photo picker once each. Check that Urdu and Arabic guest names read correctly on the card.
@@ -104,9 +110,10 @@ The Dart app is shared. iOS has its own native bridge for the same channel, `com
   - A single 1024 app icon with no alpha, plus iOS 18 dark and tinted variants.
   - The launch screen shows the icon on the app's paper colour.
   - `tool/store_assets_test.dart` generates them all; the 14 old sized icons were removed.
+- **Store updates:** iOS has no in-app update API. The app asks Apple's public App Store lookup for this bundle ID in the phone's region. It offers an update only when the store version is newer and installs on the phone's iOS version. Update opens the App Store page. Until the app is in the App Store, the lookup finds nothing and no dialog appears.
 - **Info.plist:** `ITSAppUsesNonExemptEncryption` is false, so App Store Connect does not ask about export compliance on each upload.
 - **Tests:**
-  - 5 Swift tests in `ios/RunnerTests` (storage, export staging, folder saving, photo import, the no-person case) pass on the iPhone 17 Pro simulator.
+  - 7 Swift tests in `ios/RunnerTests` (storage, export staging, folder saving, photo import, the no-person case, App Store version checks) pass on the iPhone 17 Pro simulator.
   - The app builds, installs and opens on the simulator.
 
 ### M6 still to do
@@ -116,7 +123,7 @@ The Dart app is shared. iOS has its own native bridge for the same channel, `com
   - an Apple Developer Program membership and the app in App Store Connect;
   - a privacy manifest (`PrivacyInfo.xcprivacy`) and the App Privacy answers;
   - iPhone and iPad screenshots;
-  - an iOS mention in the privacy policy;
+  - an iOS section in the privacy policy, including the App Store version check, a request to Apple;
   - `shorebird release ios` if iOS should get code-push patches.
 
 ## Play listing draft

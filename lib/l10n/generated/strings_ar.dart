@@ -310,4 +310,16 @@ class StringsAr extends Strings {
 
   @override
   String get licenses => 'التراخيص';
+
+  @override
+  String get updateTitle => 'تحديث متاح';
+
+  @override
+  String get updateBody => 'يتوفر إصدار أحدث من استوديو الأفراح.';
+
+  @override
+  String get updateNow => 'تحديث';
+
+  @override
+  String get later => 'لاحقًا';
 }

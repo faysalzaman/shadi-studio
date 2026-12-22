@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/links.dart';
 import '../../core/store.dart';
 import '../../core/theme.dart';
+import '../../core/updates.dart';
 import '../../l10n/generated/strings.dart';
 import '../editor/editor.dart';
 import '../invitation/art.dart';
@@ -19,6 +20,16 @@ class Home extends ConsumerStatefulWidget {
 class _HomeState extends ConsumerState<Home> {
   int page = 0;
   Occasion event = Occasion.wedding;
+
+  @override
+  void initState() {
+    super.initState();
+    // Home lives for the whole session, so this asks the store once a launch.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) StoreUpdate.offer(context);
+    });
+  }
+
   void open(Invitation card) async {
     final saved = await Navigator.push<bool>(
       context,

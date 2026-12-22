@@ -39,6 +39,8 @@ private final class StudioFileChannel: NSObject, UIDocumentPickerDelegate,
   private weak var presented: UIViewController?
   /// The folder picked for "Save all", readable until another is picked.
   private var folder: (url: URL, scoped: Bool)?
+  /// The newer App Store release found by checkUpdate.
+  private var release: StoreRelease?
 
   func register(with messenger: FlutterBinaryMessenger) {
     let bridge = FlutterMethodChannel(
@@ -134,6 +136,19 @@ private final class StudioFileChannel: NSObject, UIDocumentPickerDelegate,
       perform(reply) {
         try StudioFiles.saveNew(bytes, named: name, in: target)
         return nil
+      }
+    case "checkUpdate":
+      StoreRelease.check { [weak self] newer in
+        self?.release = newer
+        reply(newer != nil)
+      }
+    case "startUpdate":
+      guard let page = release?.page else {
+        reply(FlutterError(code: "unavailable", message: "No update", details: nil))
+        return
+      }
+      UIApplication.shared.open(page) { opened in
+        reply(opened ? nil : FlutterError(code: "unavailable", message: "No App Store", details: nil))
       }
     default:
       reply(FlutterMethodNotImplemented)

@@ -318,4 +318,16 @@ class StringsEn extends Strings {
 
   @override
   String get licenses => 'Licences';
+
+  @override
+  String get updateTitle => 'Update available';
+
+  @override
+  String get updateBody => 'A newer version of Shaadi Studio is available.';
+
+  @override
+  String get updateNow => 'Update';
+
+  @override
+  String get later => 'Later';
 }

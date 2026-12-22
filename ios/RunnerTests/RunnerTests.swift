@@ -86,4 +86,26 @@ struct RunnerTests {
     #endif
     #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).count == 2)
   }
+
+  @Test func storeVersionsCompareNumberByNumber() {
+    #expect(StoreRelease.compare("1.10.0", "1.9.3") == 1)
+    #expect(StoreRelease.compare("1.0", "1.0.0") == 0)
+    #expect(StoreRelease.compare("1.0.0", "1.0.1") == -1)
+    #expect(StoreRelease.compare("2", "10") == -1)
+  }
+
+  @Test func appStoreLookupOffersOnlyANewerInstallableRelease() throws {
+    let reply = Data(#"""
+      {"resultCount":1,"results":[{"version":"1.2.0","minimumOsVersion":"16.0",
+      "trackViewUrl":"https://apps.apple.com/app/id123?uo=4"}]}
+      """#.utf8)
+    let release = try #require(StoreRelease(lookup: reply))
+    #expect(release.page.host == "apps.apple.com")
+    #expect(release.updates("1.0.0", on: "18.2"))
+    #expect(!release.updates("1.2.0", on: "18.2"))
+    #expect(!release.updates("1.3", on: "18.2"))
+    #expect(!release.updates("1.0.0", on: "15.8"))
+    #expect(StoreRelease(lookup: Data(#"{"resultCount":0,"results":[]}"#.utf8)) == nil)
+    #expect(StoreRelease(lookup: Data("not json".utf8)) == nil)
+  }
 }

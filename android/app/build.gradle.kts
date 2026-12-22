@@ -69,4 +69,6 @@ dependencies {
     // On-device background removal with the bundled selfie segmentation model.
     // LiteRT runs the model without sending usage data anywhere.
     implementation("com.google.ai.edge.litert:litert:2.5.0")
+    // Google Play in-app updates: asks the Play Store app on the phone.
+    implementation("com.google.android.play:app-update:2.1.0")
 }
