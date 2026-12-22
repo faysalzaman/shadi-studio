@@ -661,6 +661,30 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'No people were found in this photo. Try a closer photo.'**
   String get noPerson;
+
+  /// No description provided for @about.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get about;
+
+  /// No description provided for @privacyPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get privacyPolicy;
+
+  /// No description provided for @contact.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact us'**
+  String get contact;
+
+  /// No description provided for @licenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Licences'**
+  String get licenses;
 }
 
 class _StringsDelegate extends LocalizationsDelegate<Strings> {

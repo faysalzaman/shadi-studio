@@ -299,4 +299,16 @@ class StringsHi extends Strings {
   @override
   String get noPerson =>
       'इस फ़ोटो में कोई व्यक्ति नहीं मिला। पास से ली गई फ़ोटो आज़माएँ।';
+
+  @override
+  String get about => 'ऐप के बारे में';
+
+  @override
+  String get privacyPolicy => 'निजता नीति';
+
+  @override
+  String get contact => 'हमसे संपर्क करें';
+
+  @override
+  String get licenses => 'लाइसेंस';
 }

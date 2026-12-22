@@ -298,4 +298,16 @@ class StringsUr extends Strings {
   @override
   String get noPerson =>
       'اس تصویر میں کوئی شخص نہیں ملا۔ قریب سے لی گئی تصویر آزمائیں۔';
+
+  @override
+  String get about => 'ایپ کے بارے میں';
+
+  @override
+  String get privacyPolicy => 'رازداری کی پالیسی';
+
+  @override
+  String get contact => 'ہم سے رابطہ کریں';
+
+  @override
+  String get licenses => 'لائسنس';
 }

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/links.dart';
 import '../../core/store.dart';
 import '../../core/theme.dart';
 import '../../l10n/generated/strings.dart';
@@ -61,6 +62,59 @@ class _HomeState extends ConsumerState<Home> {
     }
   }
 
+  Future<void> about() async {
+    final s = Strings.of(context);
+    Future<void> open(String url) async {
+      try {
+        await deviceChannel.invokeMethod<void>('openUrl', url);
+      } catch (_) {
+        if (mounted) notice(context, s.error);
+      }
+    }
+
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(s.about, style: heading(22)),
+            const SizedBox(height: 8),
+            ListTile(
+              key: const Key('privacy'),
+              leading: const Icon(Icons.privacy_tip_outlined, color: wine),
+              title: Text(s.privacyPolicy),
+              onTap: () {
+                Navigator.pop(sheet);
+                open(privacyPolicyUrl);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.mail_outline, color: wine),
+              title: Text(s.contact),
+              subtitle: const Text(contactEmail),
+              onTap: () {
+                Navigator.pop(sheet);
+                open('mailto:$contactEmail');
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.description_outlined, color: wine),
+              title: Text(s.licenses),
+              onTap: () {
+                Navigator.pop(sheet);
+                showLicensePage(context: context, applicationName: s.title);
+              },
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
@@ -91,6 +145,12 @@ class _HomeState extends ConsumerState<Home> {
           ],
         ),
         actions: [
+          IconButton(
+            key: const Key('about'),
+            tooltip: s.about,
+            onPressed: about,
+            icon: const Icon(Icons.info_outline),
+          ),
           Padding(
             padding: const EdgeInsetsDirectional.only(end: 14),
             child: TextButton.icon(

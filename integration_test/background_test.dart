@@ -22,13 +22,17 @@ void main() {
     tester,
   ) async {
     final photos = await PhotoStore.open();
-    // A public sample portrait from MediaPipe's test assets.
-    final request = await HttpClient().getUrl(
-      Uri.https('storage.googleapis.com', '/mediapipe-assets/portrait.jpg'),
-    );
-    final response = await request.close();
-    final bytes = await response.fold<List<int>>([], (a, b) => a..addAll(b));
-    await photos.file('test-portrait.jpg')!.writeAsBytes(bytes);
+    // A public sample portrait from MediaPipe's test assets. Copy it in
+    // first with adb to run offline; otherwise it is downloaded.
+    final portrait = photos.file('test-portrait.jpg')!;
+    if (!portrait.existsSync()) {
+      final request = await HttpClient().getUrl(
+        Uri.https('storage.googleapis.com', '/mediapipe-assets/portrait.jpg'),
+      );
+      final response = await request.close();
+      final bytes = await response.fold<List<int>>([], (a, b) => a..addAll(b));
+      await portrait.writeAsBytes(bytes);
+    }
 
     final name = await photos.removeBackground('test-portrait.jpg');
     expect(PhotoStore.isCutout(name), isTrue);

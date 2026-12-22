@@ -1,5 +1,7 @@
 # Play Store graphics
 
+For every other Play Console field, see [PLAY_CONSOLE.md](PLAY_CONSOLE.md). The privacy policy is at https://faysalzaman.github.io/shaadi-studio-legal/privacy/, and its source is [privacy/index.html](privacy/index.html).
+
 All of these are generated from the app's own fonts, artwork and screens:
 
 ```bash

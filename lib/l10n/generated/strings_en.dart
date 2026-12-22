@@ -306,4 +306,16 @@ class StringsEn extends Strings {
   @override
   String get noPerson =>
       'No people were found in this photo. Try a closer photo.';
+
+  @override
+  String get about => 'About';
+
+  @override
+  String get privacyPolicy => 'Privacy policy';
+
+  @override
+  String get contact => 'Contact us';
+
+  @override
+  String get licenses => 'Licences';
 }

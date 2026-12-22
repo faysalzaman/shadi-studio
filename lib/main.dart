@@ -29,6 +29,9 @@ Future<void> main() async {
       ['MediaPipe Selfie Segmenter'],
       await rootBundle.loadString('assets/models/selfie_segmenter-LICENSE.txt'),
     );
+    yield LicenseEntryWithLineBreaks([
+      'LiteRT',
+    ], await rootBundle.loadString('assets/models/litert-LICENSE.txt'));
   });
   final initial = await LibraryState.load(const LocalStore());
   final photos = await PhotoStore.open();

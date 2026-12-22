@@ -67,6 +67,6 @@ flutter {
 dependencies {
     implementation("androidx.core:core:1.17.0")
     // On-device background removal with the bundled selfie segmentation model.
-    // 1.2.3 is the newest release that supports Android 7 (API 24); 1.3.0 needs API 28.
-    implementation("com.google.mediapipe:tasks-vision:1.2.3")
+    // LiteRT runs the model without sending usage data anywhere.
+    implementation("com.google.ai.edge.litert:litert:2.5.0")
 }

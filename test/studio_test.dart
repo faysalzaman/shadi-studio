@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shaadi_studio/core/links.dart';
 import 'package:shaadi_studio/core/photos.dart';
 import 'package:shaadi_studio/core/store.dart';
 import 'package:shaadi_studio/features/editor/preview.dart';
@@ -324,5 +325,28 @@ void main() {
     await tester.tap(find.widgetWithText(ChoiceChip, 'Everyone'));
     await tester.pumpAndSettle();
     expect(find.text('Dear Khan family'), findsNothing);
+  });
+  testWidgets('About opens the privacy policy', (tester) async {
+    final opened = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      deviceChannel,
+      (call) async {
+        if (call.method == 'openUrl') opened.add(call.arguments);
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        deviceChannel,
+        null,
+      ),
+    );
+    await launch(tester, width: 320);
+    await tester.tap(find.byKey(const Key('about')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('privacy')));
+    await tester.pumpAndSettle();
+    expect(opened, [privacyPolicyUrl]);
+    expect(Uri.parse(privacyPolicyUrl).scheme, 'https');
   });
 }

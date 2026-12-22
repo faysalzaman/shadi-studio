@@ -32,6 +32,7 @@ flutter:
     - assets/fonts/notosansdevanagari-LICENSE.txt
     - assets/models/selfie_segmenter.tflite
     - assets/models/selfie_segmenter-LICENSE.txt
+    - assets/models/litert-LICENSE.txt
     - shorebird.yaml
   fonts:
     - family: DM

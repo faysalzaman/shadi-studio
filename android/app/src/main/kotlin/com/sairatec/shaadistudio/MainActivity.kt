@@ -13,11 +13,6 @@ import android.os.Build
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import androidx.core.content.FileProvider
-import com.google.mediapipe.framework.image.BitmapImageBuilder
-import com.google.mediapipe.framework.image.ByteBufferExtractor
-import com.google.mediapipe.tasks.core.BaseOptions
-import com.google.mediapipe.tasks.vision.core.RunningMode
-import com.google.mediapipe.tasks.vision.imagesegmenter.ImageSegmenter
 import io.flutter.FlutterInjector
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -27,6 +22,8 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.roundToInt
 import java.util.concurrent.Executors
+import kotlin.math.floor
+import org.tensorflow.lite.Interpreter
 
 /** The segmenter found too little of a person to keep. */
 class NoPersonException : Exception()
@@ -42,8 +39,8 @@ class MainActivity : FlutterActivity() {
     private val photoDir by lazy { File(filesDir, "photos").apply { mkdirs() } }
     // Results waiting for the photo picker or the folder picker.
     private val waiting = mutableMapOf<Int, MethodChannel.Result>()
-    // Created on first use, on the io thread only.
-    private var segmenter: ImageSegmenter? = null
+    // The segmentation model, loaded on first use, on the io thread only.
+    private var interpreter: Interpreter? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -77,6 +74,13 @@ class MainActivity : FlutterActivity() {
                                 throw e
                             }
                         }
+                    }
+                    "openUrl" -> {
+                        val uri = Uri.parse(requireNotNull(call.arguments as String?))
+                        require(uri.scheme == "https" || uri.scheme == "mailto")
+                        val action = if (uri.scheme == "mailto") Intent.ACTION_SENDTO else Intent.ACTION_VIEW
+                        startActivity(Intent(action, uri))
+                        result.success(null)
                     }
                     "photoDir" -> work(result) { photoDir.absolutePath }
                     "pickPhoto" -> pick(photoRequest, result) {
@@ -205,19 +209,13 @@ class MainActivity : FlutterActivity() {
         return file.name
     }
 
-    private fun segmenter(): ImageSegmenter = segmenter ?: run {
+    private fun interpreter(): Interpreter = interpreter ?: run {
         val key = FlutterInjector.instance().flutterLoader()
             .getLookupKeyForAsset("assets/models/selfie_segmenter.tflite")
         val bytes = assets.open(key).use { it.readBytes() }
         val model = ByteBuffer.allocateDirect(bytes.size).order(ByteOrder.nativeOrder())
         model.put(bytes).rewind()
-        val options = ImageSegmenter.ImageSegmenterOptions.builder()
-            .setBaseOptions(BaseOptions.builder().setModelAssetBuffer(model).build())
-            .setRunningMode(RunningMode.IMAGE)
-            .setOutputConfidenceMasks(true)
-            .setOutputCategoryMask(false)
-            .build()
-        ImageSegmenter.createFromOptions(this, options).also { segmenter = it }
+        Interpreter(model, Interpreter.Options().setNumThreads(2)).also { interpreter = it }
     }
 
     /**
@@ -234,31 +232,18 @@ class MainActivity : FlutterActivity() {
             )
         } else source
         val photo = if (sized.config == Bitmap.Config.ARGB_8888) sized else sized.copy(Bitmap.Config.ARGB_8888, false)
-        val masks = segmenter().segment(BitmapImageBuilder(photo).build()).confidenceMasks().get()
+        val person = segment(photo)
         val w = photo.width
         val h = photo.height
         val pixels = IntArray(w * h)
         photo.getPixels(pixels, 0, w, 0, 0, w, h)
         var kept = 0
-        try {
-            // The model has one category, "selfie": each value is the chance
-            // that the pixel belongs to a person.
-            val mask = masks[0]
-            val person = ByteBufferExtractor.extract(mask).order(ByteOrder.nativeOrder()).asFloatBuffer()
-            for (y in 0 until h) {
-                val row = (y * mask.height / h) * mask.width
-                for (x in 0 until w) {
-                    val p = person.get(row + x * mask.width / w)
-                    // Smooth the edge between 0.35 and 0.65 to avoid a hard cut.
-                    val t = ((p - .35f) / .3f).coerceIn(0f, 1f)
-                    val alpha = (t * t * (3 - 2 * t) * 255).roundToInt()
-                    if (alpha > 127) kept++
-                    val i = y * w + x
-                    pixels[i] = (alpha shl 24) or (pixels[i] and 0x00ffffff)
-                }
-            }
-        } finally {
-            masks.forEach { it.close() }
+        for (i in pixels.indices) {
+            // Smooth the edge between 0.35 and 0.65 to avoid a hard cut.
+            val t = ((person[i] - .35f) / .3f).coerceIn(0f, 1f)
+            val alpha = (t * t * (3 - 2 * t) * 255).roundToInt()
+            if (alpha > 127) kept++
+            pixels[i] = (alpha shl 24) or (pixels[i] and 0x00ffffff)
         }
         if (kept < w * h / 100) throw NoPersonException()
         val cutout = Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888)
@@ -270,6 +255,51 @@ class MainActivity : FlutterActivity() {
             throw e
         }
         return file.name
+    }
+
+    /**
+     * Runs the selfie model: RGB scaled to 0..1 in, and out, per pixel of
+     * [photo], the chance that it belongs to a person.
+     */
+    private fun segment(photo: Bitmap): FloatArray {
+        val model = interpreter()
+        val (inH, inW) = model.getInputTensor(0).shape().let { it[1] to it[2] }
+        val (outH, outW) = model.getOutputTensor(0).shape().let { it[1] to it[2] }
+        val small = Bitmap.createScaledBitmap(photo, inW, inH, true)
+        val rgb = IntArray(inW * inH)
+        small.getPixels(rgb, 0, inW, 0, 0, inW, inH)
+        val input = ByteBuffer.allocateDirect(4 * 3 * rgb.size).order(ByteOrder.nativeOrder())
+        for (p in rgb) {
+            input.putFloat((p shr 16 and 0xff) / 255f)
+            input.putFloat((p shr 8 and 0xff) / 255f)
+            input.putFloat((p and 0xff) / 255f)
+        }
+        input.rewind()
+        val output = ByteBuffer.allocateDirect(4 * outW * outH).order(ByteOrder.nativeOrder())
+        model.run(input, output)
+        output.rewind()
+        val mask = FloatArray(outW * outH)
+        output.asFloatBuffer().get(mask)
+        // Scale the mask up to the photo with bilinear sampling.
+        val w = photo.width
+        val h = photo.height
+        val result = FloatArray(w * h)
+        for (y in 0 until h) {
+            val fy = ((y + .5f) * outH / h - .5f).coerceIn(0f, outH - 1f)
+            val y0 = floor(fy).toInt()
+            val y1 = minOf(y0 + 1, outH - 1)
+            val dy = fy - y0
+            for (x in 0 until w) {
+                val fx = ((x + .5f) * outW / w - .5f).coerceIn(0f, outW - 1f)
+                val x0 = floor(fx).toInt()
+                val x1 = minOf(x0 + 1, outW - 1)
+                val dx = fx - x0
+                val top = mask[y0 * outW + x0] * (1 - dx) + mask[y0 * outW + x1] * dx
+                val bottom = mask[y1 * outW + x0] * (1 - dx) + mask[y1 * outW + x1] * dx
+                result[y * w + x] = top * (1 - dy) + bottom * dy
+            }
+        }
+        return result
     }
 
     private fun fail(result: MethodChannel.Result, e: Exception) {
@@ -317,7 +347,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
-        io.execute { segmenter?.close() }
+        io.execute { interpreter?.close() }
         io.shutdown()
         super.onDestroy()
     }

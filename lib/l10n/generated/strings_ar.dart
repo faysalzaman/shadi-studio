@@ -298,4 +298,16 @@ class StringsAr extends Strings {
 
   @override
   String get noPerson => 'لم يُعثر على أشخاص في هذه الصورة. جرّب صورة أقرب.';
+
+  @override
+  String get about => 'حول التطبيق';
+
+  @override
+  String get privacyPolicy => 'سياسة الخصوصية';
+
+  @override
+  String get contact => 'اتصل بنا';
+
+  @override
+  String get licenses => 'التراخيص';
 }
